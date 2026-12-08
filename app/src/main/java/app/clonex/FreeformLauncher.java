@@ -51,7 +51,7 @@ final class FreeformLauncher {
         try {
             c.startActivity(li);
             return true;
-        } catch (Throwable t) {
+        } catch (Throwable ex) {
             return false;
         }
     }
