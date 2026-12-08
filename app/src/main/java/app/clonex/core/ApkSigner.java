@@ -40,7 +40,7 @@ public final class ApkSigner {
             byte[] digest = topDigest(raf, cdOff, cdOff, eocd, tail);
 
             byte[] digestRec = cat(le(ALGO_RSA_SHA256), lp(digest));
-            byte[] signedData = cat(lp(lp(digestRec)), lp(lp(lp(cert.getEncoded()))), le(0));
+            byte[] signedData = cat(lp(lp(digestRec)), lp(lp(cert.getEncoded())), le(0));
             Signature sg = Signature.getInstance("SHA256withRSA");
             sg.initSign(key);
             sg.update(signedData);
@@ -120,6 +120,13 @@ public final class ApkSigner {
                 sd.get(stored);
                 byte[] now = topDigest(raf, blockStart, cdOff, eocd, tail);
                 if (!java.util.Arrays.equals(stored, now)) return false;
+                // Đọc lại chứng chỉ giống cách hệ thống làm, và so khóa công khai với signer
+                sd.getInt(); // độ dài dãy chứng chỉ
+                byte[] certBytes = new byte[sd.getInt()];
+                sd.get(certBytes);
+                java.security.cert.Certificate parsed = java.security.cert.CertificateFactory.getInstance("X.509")
+                        .generateCertificate(new java.io.ByteArrayInputStream(certBytes));
+                if (!java.util.Arrays.equals(parsed.getPublicKey().getEncoded(), pub)) return false;
                 PublicKey pk = java.security.KeyFactory.getInstance("RSA")
                         .generatePublic(new java.security.spec.X509EncodedKeySpec(pub));
                 Signature sg = Signature.getInstance("SHA256withRSA");
