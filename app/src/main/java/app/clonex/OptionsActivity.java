@@ -159,8 +159,9 @@ public class OptionsActivity extends Activity {
                     if (li != null) b.setPositiveButton("Mở", (d, w) -> startActivity(li));
                     b.show();
                 } else {
-                    String why = status == PackageInstaller.STATUS_FAILURE_ABORTED ? "Bạn đã hủy cài đặt."
-                            : (m == null ? "Mã lỗi " + status : m);
+                    String why = status == PackageInstaller.STATUS_FAILURE_ABORTED
+                            ? "Cài đặt bị hủy (bạn bấm Hủy hoặc hệ thống/MIUI chặn).\n\nChi tiết: " + (m == null ? "không có" : m)
+                            : "Mã " + status + ": " + (m == null ? "không rõ" : m);
                     new AlertDialog.Builder(OptionsActivity.this).setTitle("Cài đặt thất bại")
                             .setMessage(why).setPositiveButton("Đóng", null).show();
                 }
