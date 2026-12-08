@@ -2,6 +2,7 @@ package app.clonex;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.DownloadManager;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
@@ -163,7 +164,10 @@ public class OptionsActivity extends Activity {
                             ? "Cài đặt bị hủy (bạn bấm Hủy hoặc hệ thống/MIUI chặn).\n\nChi tiết: " + (m == null ? "không có" : m)
                             : "Mã " + status + ": " + (m == null ? "không rõ" : m);
                     new AlertDialog.Builder(OptionsActivity.this).setTitle("Cài đặt thất bại")
-                            .setMessage(why).setPositiveButton("Đóng", null).show();
+                            .setMessage(why)
+                            .setPositiveButton("Đóng", null)
+                            .setNeutralButton("Lưu APK ra Tải xuống", (d, w) -> exportApks(opts.newPackage()))
+                            .show();
                 }
             }
         };
@@ -186,5 +190,38 @@ public class OptionsActivity extends Activity {
                 });
             }
         }).start();
+    }
+
+    /** Lưu APK đã ký ra thư mục Tải xuống (dự phòng khi trình cài đặt của máy từ chối). */
+    private void exportApks(String pkg) {
+        Toast.makeText(this, "Đang lưu APK…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try {
+                ApkExport.Result r = ApkExport.save(this, pkg);
+                runOnUiThread(() -> showExported(r));
+            } catch (Throwable t) {
+                Log.e("CloneX", "export failed", t);
+                final String why = t.getMessage() == null ? t.toString() : t.getMessage();
+                runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("Không lưu được APK")
+                        .setMessage(why).setPositiveButton("Đóng", null).show());
+            }
+        }).start();
+    }
+
+    private void showExported(ApkExport.Result r) {
+        String how = r.count == 1
+                ? "Mở file base.apk bằng Trình quản lý file để cài."
+                : "Bản này gồm " + r.count + " file (base + split). Hãy dùng ứng dụng cài split như "
+                + "SAI (Split APKs Installer), chọn tất cả file trong thư mục này rồi cài.";
+        new AlertDialog.Builder(this).setTitle("Đã lưu " + r.count + " file APK")
+                .setMessage("Vị trí: " + r.where + "\n\n" + how)
+                .setPositiveButton("Mở Tải xuống", (d, w) -> {
+                    try {
+                        startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS));
+                    } catch (Throwable ignored) {
+                        Toast.makeText(this, "Hãy mở thư mục Tải xuống bằng Trình quản lý file", Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("Đóng", null).show();
     }
 }
